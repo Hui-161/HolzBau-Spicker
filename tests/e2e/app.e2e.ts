@@ -19,6 +19,7 @@ const BEISPIELE: Record<string, string[]> = {
   '345': ['240'],
   treppe: ['280'],
   vorbemessung: ['480', '24'],
+  maschinenwinkel: ['30'],
   gelaender: ['300', '2', '12'],
   holz: ['8', '16', '5', '10', '470'],
   massstab: ['2.5', '50'],
@@ -479,6 +480,8 @@ test('Menüleiste springt zwischen Funktionen, Laufmaß wechselt die Seite', asy
   await expect(menue.locator('.schnell a')).toHaveText(['Sparren', 'Sparreneinteilung'])
   // gedrückt halten hebt die Funktion; daneben loslassen lässt sie stehen …
   const einteilung = menue.getByRole('link', { name: 'Sparreneinteilung' })
+  // die Leiste animiert das Umordnen kurz: erst danach stehen die Knöpfe an ihrem Platz
+  await page.waitForTimeout(400)
   const box = (await einteilung.boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   await page.mouse.down()
@@ -501,10 +504,12 @@ test('Menüleiste springt zwischen Funktionen, Laufmaß wechselt die Seite', asy
   await expect(page.locator('h1')).toHaveText('Sparren')
   await page.getByRole('button', { name: 'Rückgängig' }).click()
   await expect(menue.locator('.schnell a')).toHaveText(['Sparren', 'Sparreneinteilung'])
+  await page.waitForTimeout(400)
   // in der Leiste nach links ziehen sortiert um; danach bleibt die eigene Reihenfolge stehen
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   await page.mouse.down()
   await expect(ablage).toBeVisible()
+  await page.waitForTimeout(400)
   const sparrenBox = (await menue.getByRole('link', { name: 'Sparren', exact: true }).boundingBox())!
   await page.mouse.move(sparrenBox.x + 5, box.y + box.height / 2, { steps: 10 })
   await expect(menue.locator('.schnell a')).toHaveText(['Sparreneinteilung', 'Sparren'])

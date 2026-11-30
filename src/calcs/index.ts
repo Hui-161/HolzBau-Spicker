@@ -1,11 +1,12 @@
 import { dachfensterWechsel, dachflaecheSattel, gaubenSparrenliste, grat, gratAnfall, gratAnriss, gratKerve, sattelgaube, walmgaube, pultdach, schleppgaube, zeltdach, kehlbalken, lattung, schifter, neigungAusGrad, neigungAusMass, neigungAusProzent, sparren } from '../core/dach'
 import { bogen, diagonale, dreieck, dreiVierFuenf, rechtwinklig } from '../core/dreieck'
+import { maschinenwinkel, skalenwert, umrechnen } from '../core/maschinenwinkel'
 import { einteilung, laufmasse, sparrenEinteilung, stabAnzahl, type EinteilArt } from '../core/einteilung'
 import { gelaenderstaebe, holzmenge, leseLaengen, massstab, treppe } from '../core/sonstiges'
 import { leseStueckliste, stosse, zuschnitt } from '../core/stueckliste'
 import { FAUSTREGELN, TRAEGERARTEN, vorbemessung, type Faustbauteil, type Traegerart } from '../core/vorbemessung'
 import { mindestabstaende, mindestabstaendeStift, mindestholzdicke, type Vorbohrung } from '../core/verbindung'
-import { zeichneQuerschnitt, zeichneTraeger, zeichneTreppe, zeichneDachGrundriss, zeichneSatteldach, zeichneBogen, zeichneDiagonale, zeichneAbstaende, zeichneLattung, zeichneFirst, zeichneTraufe, zeichneDachflaeche, zeichneGaubeAnschluss, zeichneGaubeLaengs, zeichneGaubeQuer, zeichneKehlbalkenAnschluss, zeichneKehlbalkenStueck, zeichneDachfenster, zeichneDreieck, zeichneGratAnfall, zeichneGratKerve, zeichneHexenschnitt, zeichneGratFuss, zeichneGratQuerschnitt, zeichneGratSeite, zeichneKerve, zeichneEinteilung, zeichneGaube, zeichneSattelgaube, zeichneGrat, zeichneKehlbalken, zeichnePultdach, zeichneSparren, zeichneZeltdach } from './zeichnung'
+import { zeichneMaschinenwinkel, zeichneQuerschnitt, zeichneTraeger, zeichneTreppe, zeichneDachGrundriss, zeichneSatteldach, zeichneBogen, zeichneDiagonale, zeichneAbstaende, zeichneLattung, zeichneFirst, zeichneTraufe, zeichneDachflaeche, zeichneGaubeAnschluss, zeichneGaubeLaengs, zeichneGaubeQuer, zeichneKehlbalkenAnschluss, zeichneKehlbalkenStueck, zeichneDachfenster, zeichneDreieck, zeichneGratAnfall, zeichneGratKerve, zeichneHexenschnitt, zeichneGratFuss, zeichneGratQuerschnitt, zeichneGratSeite, zeichneKerve, zeichneEinteilung, zeichneGaube, zeichneSattelgaube, zeichneGrat, zeichneKehlbalken, zeichnePultdach, zeichneSparren, zeichneZeltdach } from './zeichnung'
 import { alleZiegel, maxBeiNeigung } from './ziegel'
 import { opt, zahl, type Ausgabe, type Feld, type Liste, type Rechner, type Werte, type Zeichnung } from './types'
 
@@ -1008,6 +1009,98 @@ export const RECHNER: Rechner[] = [
     eigen: 'neigungsmesser',
     felder: [],
     rechne: () => ({ ausgaben: [] }),
+  },
+
+  {
+    id: 'maschinenwinkel',
+    beispiel: { a: 30, phi: 45, w: 30 },
+    // die Neigung steht schon im Sparren-Rechner
+    uebernahme: {
+      von: 'sparren',
+      werte: (q) => {
+        const a = q.a as number
+        return Number.isFinite(a) && a > 0 && a < 90 ? { a } : undefined
+      },
+    },
+    titel: 'Maschinenwinkel (Säge, Fräse)',
+    gruppe: 'Winkel & Maßkontrolle',
+    kurz: 'Anrisswinkel in die Einstellung von Säge oder Fräse umrechnen',
+    info: 'Am Holz misst man einen Winkel zur Fläche, an der Handkreissäge zeigt die Skala die Schrägstellung des Blatts gegen die Rechtwinklige zur Auflage – beide sind um 90° versetzt (θ = Schrägstellung, β = Winkel der Schnittfläche zur Auflage, θ + β = 90°). Beim geneigten Sparren kommt dazu: Liegt die Maschine auf der Oberseite, steht das Blatt für den Senkelschnitt um die Dachneigung schräg, für den Waagschnitt um 90° minus Dachneigung. Liegt sie auf der Seitenfläche, bleibt das Blatt senkrecht zur Auflage (0°), und der Anriss auf der Fläche führt die Maschine. Maschinen zählen unterschiedlich – bei manchen beginnt die Skala mit 0° für „Blatt rechtwinklig zur Auflage“, bei anderen mit 0° für „Blatt liegt in der Auflage“. Die Zählweise steht in der Anleitung der Maschine; die Rechnung ist ein Vorschlag und ersetzt keinen Probeschnitt am Abfallstück.',
+    felder: [
+      {
+        id: 'sch',
+        label: 'Schnitt',
+        art: 'select',
+        vorgabe: 'senkel',
+        optionen: [
+          { wert: 'senkel', label: 'Kerve: Senkelschnitt (lotrecht)' },
+          { wert: 'waag', label: 'Kerve: Waagschnitt (waagerecht)' },
+          { wert: 'quer', label: 'Schnitt rechtwinklig zur Sparrenachse' },
+          { wert: 'lot', label: 'Lotrechter Schnitt mit Winkel im Grundriss (Gehrung)' },
+          { wert: 'frei', label: 'Nur umrechnen (ohne Dach)' },
+        ],
+      },
+      { id: 'a', label: 'Neigung des Holzes (Dachneigung)', art: 'ang', hinweis: 'Neigung des Sparrens gegen die Waagerechte', wenn: (w) => w.sch !== 'frei' },
+      { id: 'phi', label: 'Winkel im Grundriss', art: 'ang', hinweis: 'Winkel der Schnittebene im Grundriss gegen die Rechtwinklige zur Sparrenachse; 0° = wie der Senkelschnitt', wenn: (w) => w.sch === 'lot' },
+      {
+        id: 'auf',
+        label: 'Maschine liegt auf',
+        art: 'select',
+        vorgabe: 'oben',
+        wenn: (w) => w.sch !== 'frei',
+        optionen: [
+          { wert: 'oben', label: 'der Oberseite des Sparrens (geneigte Fläche)' },
+          { wert: 'flanke', label: 'der Seitenfläche des Sparrens' },
+        ],
+      },
+      { id: 'w', label: 'Winkel am Holz', art: 'ang', wenn: (w) => w.sch === 'frei' },
+      {
+        id: 'bez',
+        label: 'Der Winkel gilt',
+        art: 'select',
+        vorgabe: 'flaeche',
+        wenn: (w) => w.sch === 'frei',
+        optionen: [
+          { wert: 'flaeche', label: 'zwischen Schnittfläche und Auflagefläche (β)' },
+          { wert: 'senkrechte', label: 'zwischen Schnittfläche und der Rechtwinkligen zur Auflage (θ)' },
+        ],
+      },
+      {
+        id: 'sk',
+        label: 'Zählweise der Maschinenskala',
+        art: 'select',
+        vorgabe: 'lot',
+        optionen: [
+          { wert: 'lot', label: '0° = Blatt rechtwinklig zur Auflage (wie die Schrägstellung der Handkreissäge)' },
+          { wert: 'flaeche', label: '0° = Blatt liegt in der Auflage (Winkel zur Fläche)' },
+        ],
+      },
+      { id: 'max', label: 'Größte Schrägstellung der Maschine', art: 'ang', optional: true, hinweis: 'Schwenkbereich laut Anleitung; dann kommt ein Hinweis, wenn er nicht reicht' },
+    ],
+    rechne: (w) => {
+      const frei = w.sch === 'frei'
+      const sch = (['senkel', 'waag', 'quer', 'lot'] as const).find((x) => x === w.sch) ?? 'senkel'
+      const auflage = w.auf === 'flanke' ? 'flanke' : 'oben'
+      const bezug = w.bez === 'senkrechte' ? 'senkrechte' : 'flaeche'
+      const zaehlweise = w.sk === 'flaeche' ? 'flaeche' : 'lot'
+      const r = frei ? umrechnen(zahl(w, 'w'), bezug) : maschinenwinkel(sch, zahl(w, 'a'), auflage, sch === 'lot' ? zahl(w, 'phi') : 0)
+      const skala = skalenwert(r.schraeg, zaehlweise)
+      const max = opt(w, 'max')
+      return {
+        zeichnung: zeichneMaschinenwinkel({ schnitt: frei ? 'frei' : sch, auflage, neigung: frei ? 0 : zahl(w, 'a'), grundriss: sch === 'lot' ? zahl(w, 'phi') : 0, schraeg: r.schraeg, anriss: r.anriss, skala, zaehlweise, bezug }),
+        ausgaben: [
+          W('Winkel an der Skala der Maschine', skala, true),
+          W('Schrägstellung θ des Blatts (gegen die Rechtwinklige zur Auflage)', r.schraeg),
+          W('Winkel β der Schnittfläche zur Auflagefläche', r.zurFlaeche),
+          ...(frei ? [] : [W('Schnittlinie auf der Auflagefläche, gegen die Rechtwinklige zur Sparrenachse', r.anriss)]),
+        ],
+        hinweise: [
+          'Maschinen zählen unterschiedlich: Zählweise der Skala in der Anleitung prüfen und mit einem Probeschnitt am Abfallstück und einem Winkelmesser kontrollieren.',
+          ...(max !== undefined && r.schraeg > max + 1e-9 ? ['Die nötige Schrägstellung ist größer als der eingetragene Schwenkbereich der Maschine. Möglich: die Maschine auf die Seitenfläche setzen (Schrägstellung 0°, die Schnitttiefe muss für die Holzbreite reichen) oder von Hand nacharbeiten.'] : []),
+          ...(!frei && auflage === 'flanke' && r.schraeg < 1e-6 ? ['Die Maschine liegt auf der Seitenfläche: Das Blatt steht rechtwinklig dazu, es ist keine Schrägstellung nötig. Die Schnitttiefe der Maschine muss für die Holzbreite reichen; der Anriss auf der Seitenfläche führt die Maschine.'] : []),
+        ],
+      }
+    },
   },
 
   /* ============ Sonstiges ============ */

@@ -79,6 +79,8 @@ Alle offenen Punkte, Unklarheiten und ausstehenden Tests stehen in [veroeffentli
 - Datenblatt (PDF oder Foto) lesen: Decklängen als Vorschlag mit Fundstelle, nach Prüfung als eigener Ziegel für den Lattungs-Rechner speicherbar
 - Übertragen werden nur die Frage, die Eingaben abgefragter Rechner und das Datenblatt – keine Projektnamen, Stammdaten oder Notizen (im Browser-Test geprüft)
 
+- Maschinenwinkel (Säge, Fräse): rechnet Winkel vom Anriss am Holz in die Einstellung der Maschine um (`src/core/maschinenwinkel.ts`, Vektorrechnung). Schnitte: Kerve Senkelschnitt und Waagschnitt, Schnitt rechtwinklig zur Sparrenachse, lotrechter Schnitt mit Grundrisswinkel (Gehrung) und reine Umrechnung ohne Dach. Maschine liegt auf Oberseite oder Seitenfläche des Sparrens. Zählweise der Skala wählbar (0° = Blatt rechtwinklig zur Auflage oder 0° = Blatt in der Auflage). Zeichnung: Ansicht des Schnitts mit Maschine und darunter die Skala mit Zeiger; Neigung wird aus dem Sparren-Rechner übernommen. Die Rechnung ist ein Vorschlag; die Zählweise der eigenen Maschine und ein Probeschnitt am Abfallstück bleiben nötig.
+
 ## Bedienung
 
 - Zahnrad oben rechts öffnet die Einstellungen: Darstellung (wie das Gerät, hell, dunkel), Längeneinheit, Sprache, Funktion zweimal nutzen (weitere Ausgabe mit eigenen Eingaben, z. B. „Sparren 2“, Kennung `sparren~2`), Startseite bearbeiten (Abschnitte verschieben, Funktionen ausblenden, KI-Kachel), App installieren, alle Eingaben zurücksetzen (Projekte, Notizen, Dokumente und Fotos bleiben).

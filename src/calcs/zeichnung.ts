@@ -1518,3 +1518,170 @@ export function zeichneQuerschnitt(hoehe: number, breiteVon?: number, breiteBis?
   b.kette([[breit / 2, 0], [breit / 2, hoehe]], { v: b.kante.rechts + KETTE_1 })
   return b.fertig()
 }
+
+/* ---------- Maschinenwinkel ---------- */
+
+export interface MaschinenBild {
+  schnitt: 'senkel' | 'waag' | 'quer' | 'lot' | 'frei'
+  auflage: 'oben' | 'flanke'
+  /** Neigung des Holzes (Dachneigung) */
+  neigung: number
+  /** lotrechter Schnitt: Winkel im Grundriss */
+  grundriss: number
+  /** Schrägstellung des Blatts gegen die Rechtwinklige zur Auflage */
+  schraeg: number
+  /** Schnittlinie auf der Auflagefläche gegen die Rechtwinklige zur Sparrenachse */
+  anriss: number
+  /** Wert an der Skala der Maschine */
+  skala: number
+  zaehlweise: 'lot' | 'flaeche'
+  /** Umrechnung ohne Dach: worauf sich der eingegebene Winkel bezieht */
+  bezug: 'flaeche' | 'senkrechte'
+}
+
+const SOHLE = 'fill="#fff" stroke="#111" stroke-width="0.8" stroke-linejoin="round"'
+const wr = (g: number): number => (g * Math.PI) / 180
+/** Punkt auf dem Kreis um c in Zeichnungseinheiten: Winkel wie in der Mathematik (y nach oben), Radius in px */
+const polar = (b: ReturnType<typeof blatt>, c: Punkt, rPx: number, winkel: number): Punkt => {
+  const [x, y] = b.px(c)
+  return [x + rPx * Math.cos(wr(winkel)), y - rPx * Math.sin(wr(winkel))]
+}
+const pfadPx = (ps: Punkt[], stil: string): string => `<path ${stil} d="M${ps.map(([x, y]) => `${f1(x)},${f1(y)}`).join(' L')}"/>`
+/** Kreisbogen um c von einem Winkel zum anderen (in beide Richtungen) */
+function bogenUm(b: ReturnType<typeof blatt>, c: Punkt, rPx: number, von: number, bis: number, stil: string): void {
+  const n = Math.max(2, Math.ceil(Math.abs(bis - von) / 4))
+  b.roh(pfadPx(Array.from({ length: n + 1 }, (_, i) => polar(b, c, rPx, von + ((bis - von) * i) / n)), stil))
+}
+/** Maßzahl auf dem Kreis um c */
+const massPolar = (b: ReturnType<typeof blatt>, c: Punkt, rPx: number, winkel: number, m: Omit<Mass, 'x' | 'y'>): void => {
+  const [x, y] = polar(b, c, rPx, winkel)
+  b.mass({ x, y, ...m })
+}
+const rechteck = (x0: number, y0: number, x1: number, y1: number): Punkt[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
+
+/**
+ * Oben: der Schnitt am Holz (Seitenansicht mit Maschine, Seitenfläche oder Draufsicht, je nachdem, was den Winkel zeigt).
+ * Unten: die Skala der Maschine mit Zeiger – Nullpunkt je nach Zählweise der Maschine.
+ */
+export function zeichneMaschinenwinkel(e: MaschinenBild): Zeichnung | undefined {
+  if (!gueltig(e.neigung, e.grundriss, e.schraeg, e.anriss, e.skala)) return undefined
+  const frei = e.schnitt === 'frei'
+  const draufsicht = e.schnitt === 'lot' && e.auflage === 'oben'
+  const r = wr(frei ? 0 : e.neigung)
+  const [cr, sr] = [Math.cos(r), Math.sin(r)]
+  const pt = (s: number, t: number): Punkt => [s * cr - t * sr, s * sr + t * cr]
+  const L = 86
+  const H = 14
+  const th = wr(e.schraeg)
+
+  // ---- Feld oben: Geometrie und Zeichnung ----
+  let pts1: Punkt[]
+  let titel: string
+  let malen1: (b: ReturnType<typeof blatt>) => void
+  if (frei) {
+    // Brett waagerecht, Maschine darauf, Blatt um θ geneigt
+    const d: Punkt = [-Math.sin(th), -Math.cos(th)]
+    const lam = Math.min(H / Math.max(Math.cos(th), 1e-6), 38)
+    pts1 = [[-42, -H], [42, 12]]
+    titel = 'Blick in Schnittrichtung'
+    malen1 = (b) => {
+      b.zug(rechteck(-42, -H, 42, 0), FLAECHE, true)
+      b.zug(rechteck(-12, 0, 12, 3), SOHLE, true)
+      b.zug([[-d[0] * 9, -d[1] * 9], [0, 0]], LINIE)
+      b.zug([[0, 0], [d[0] * lam, d[1] * lam]], DICK)
+      if (e.schraeg > 0.5) b.zug([[0, 0], [0, -H * 1.2]], ACHSE)
+      const gegeben = e.bezug === 'flaeche' ? 'beta' : 'theta'
+      if (e.schraeg > 0.5) {
+        bogenUm(b, [0, 0], 22, -90, -90 - e.schraeg, MASS)
+        massPolar(b, [0, 0], 40, -90 - e.schraeg / 2, { wert: e.schraeg, art: 'ang', klein: true, vor: 'θ = ', hinterlegt: true, feld: gegeben === 'theta' ? 'w' : undefined })
+      }
+      if (e.schraeg < 89.5) {
+        bogenUm(b, [0, 0], 44, -90 - e.schraeg, -180, MASS)
+        massPolar(b, [0, 0], 62, -90 - e.schraeg - (90 - e.schraeg) / 2, { wert: 90 - e.schraeg, art: 'ang', klein: true, vor: 'β = ', hinterlegt: true, feld: gegeben === 'beta' ? 'w' : undefined })
+      }
+    }
+  } else if (draufsicht) {
+    // Draufsicht auf die Sparrenoberseite: Schnittlinie um die Gehrung gegen die Rechtwinklige gedreht
+    const mu = wr(e.anriss)
+    const lam = Math.min(8 / Math.max(Math.cos(mu), 1e-6), 42)
+    const v: Punkt = [Math.sin(mu), Math.cos(mu)]
+    pts1 = [[-46, -8], [46, 8]]
+    titel = 'Draufsicht auf die Oberseite'
+    malen1 = (b) => {
+      b.zug(rechteck(-46, -8, 46, 8), FLAECHE, true)
+      b.zug([[-46, 0], [46, 0]], ACHSE)
+      b.zug([[0, -12], [0, 12]], HILF)
+      b.zug([[-v[0] * lam, -v[1] * lam], [v[0] * lam, v[1] * lam]], DICK)
+      if (e.anriss > 0.5) {
+        bogenUm(b, [0, 0], 24, 90, 90 - e.anriss, MASS)
+        massPolar(b, [0, 0], 40, 90 - e.anriss / 2, { wert: e.anriss, art: 'ang', klein: true, hinterlegt: true, vor: '' })
+      }
+      // eingegebene Winkel: antippbar, am Rand des Felds
+      b.mass({ x: 6, y: 24, wert: e.grundriss, art: 'ang', klein: true, anker: 'start', vor: 'Grundriss ϕ = ', feld: 'phi' })
+      b.mass({ x: 6, y: 36, wert: e.neigung, art: 'ang', klein: true, anker: 'start', vor: 'Neigung α = ', feld: 'a' })
+    }
+  } else {
+    // Seitenansicht des geneigten Sparrens, P = Anfang der Schnittlinie auf der Oberseite
+    const d: Punkt = e.schnitt === 'waag' ? [1, 0] : e.schnitt === 'quer' ? [sr, -cr] : [0, -1]
+    const dz = -d[0] * sr + d[1] * cr
+    const lam = Math.min(H / Math.max(-dz, 1e-6), 0.45 * L)
+    const [A1, A2, A3, A4] = [pt(-L / 2, 0), pt(L / 2, 0), pt(L / 2, -H), pt(-L / 2, -H)]
+    const mz: Punkt = [sr, -cr]
+    const ende: Punkt = [mz[0] * H * 1.3, mz[1] * H * 1.3]
+    const winkelD = (Math.atan2(d[1], d[0]) * 180) / Math.PI
+    const winkelZ = (Math.atan2(mz[1], mz[0]) * 180) / Math.PI
+    pts1 = [A1, A2, A3, A4, [A4[0] + 40, A4[1]], ende, [-ende[0] * 0.8, -ende[1] * 0.8 + 14]]
+    titel = e.auflage === 'oben' ? 'Seitenansicht, Maschine auf der Oberseite' : 'Seitenfläche: Maschine liegt hier auf'
+    malen1 = (b) => {
+      b.zug([A4, [A4[0] + 40, A4[1]]], HILF)
+      b.zug([A1, A2, A3, A4], FLAECHE, true)
+      bogenUm(b, A4, 30, 0, e.neigung, MASS)
+      massPolar(b, A4, 50, e.neigung / 2, { wert: e.neigung, art: 'ang', klein: true, hinterlegt: true, feld: 'a' })
+      if (e.auflage === 'oben') {
+        // Sohle auf der Oberseite, das Blatt schaut oben durch die Sohle
+        b.zug([pt(-12, 0), pt(12, 0), pt(12, 3), pt(-12, 3)], SOHLE, true)
+        b.zug([[-d[0] * 8, -d[1] * 8], [0, 0]], LINIE)
+      }
+      b.zug([[0, 0], [d[0] * lam, d[1] * lam]], DICK)
+      // Rechtwinklige zur Auflage nach unten (ins Holz) und nach oben (für das Winkelmaß im freien Raum)
+      if (e.schnitt !== 'quer') b.zug([[-ende[0] * 0.8, -ende[1] * 0.8], ende], ACHSE)
+      // θ (Blatt gegen die Rechtwinklige zur Auflage) bzw. bei Sohle auf der Seitenfläche der Anriss auf der Fläche
+      const wert = e.auflage === 'oben' ? e.schraeg : e.anriss
+      if (wert > 0.5 && e.schnitt !== 'quer') {
+        bogenUm(b, [0, 0], 26, winkelD + 180, winkelZ + 180, MASS)
+        massPolar(b, [0, 0], 46, (winkelD + winkelZ) / 2 + 180, { wert, art: 'ang', klein: true, hinterlegt: true, vor: e.auflage === 'oben' ? 'θ = ' : undefined, name: e.auflage === 'oben' ? undefined : 'Anriss' })
+      }
+      if (e.schnitt === 'lot') b.mass({ x: 6, y: 24, wert: e.grundriss, art: 'ang', klein: true, anker: 'start', vor: 'Grundriss ϕ = ', feld: 'phi' })
+    }
+  }
+
+  // ---- Feld unten: Skala der Maschine ----
+  const [minX, maxX, minY] = [Math.min(...pts1.map((p) => p[0])), Math.max(...pts1.map((p) => p[0])), Math.min(...pts1.map((p) => p[1]))]
+  const R = 32
+  const S: Punkt = [(minX + maxX) / 2 + R / 2, minY - 34]
+  const pts2: Punkt[] = [[S[0] - R - 16, S[1] - R - 16], [S[0] + 56, S[1] + 5]]
+  const b = blatt([...pts1, ...pts2], { l: 12, r: 12, o: draufsicht ? 52 : 34, u: 12 })
+  malen1(b)
+  b.mass({ x: 6, y: 11, wert: 0, art: 'ang', text: titel, anker: 'start', klein: true })
+
+  const px = b.px([1, 0])[0] - b.px([0, 0])[0]
+  const rPx = R * px
+  b.zug(rechteck(S[0] - R - 6, S[1], S[0] + 24, S[1] + 3), SOHLE, true)
+  const [sPx, sPy] = b.px(S)
+  b.mass({ x: 6, y: sPy - 22, wert: 0, art: 'ang', text: 'Skala der Maschine', anker: 'start', klein: true })
+  // Bezüge: rechtwinklig zur Auflage (unten) und in der Auflage (links)
+  b.roh(pfadPx([[sPx, sPy], polar(b, S, rPx + 8, 270)], HILF))
+  b.roh(pfadPx([[sPx, sPy], polar(b, S, rPx + 8, 180)], HILF))
+  bogenUm(b, S, rPx, 180, 270, LINIE)
+  for (let k = 0; k <= 9; k++) b.roh(pfadPx([polar(b, S, rPx, 180 + 10 * k), polar(b, S, rPx + (k % 3 === 0 ? 6 : 3.5), 180 + 10 * k)], LINIE))
+  // Nullpunkt je nach Zählweise
+  const nullLot = e.zaehlweise === 'lot'
+  massPolar(b, S, rPx + 17, 270, { wert: nullLot ? 0 : 90, art: 'int', klein: true })
+  massPolar(b, S, rPx + 17, 186, { wert: nullLot ? 90 : 0, art: 'int', klein: true })
+  // Zeiger = Blatt, ab dem Nullpunkt hervorgehoben
+  const zeiger = 270 - e.schraeg
+  bogenUm(b, S, rPx, nullLot ? 270 : 180, zeiger, DICK)
+  b.roh(pfadPx([[sPx, sPy], polar(b, S, rPx + 8, zeiger)], 'fill="none" stroke="#111" stroke-width="2" stroke-linecap="round"'))
+  b.mass({ x: sPx + 8, y: sPy + 12, wert: e.skala, art: 'ang', name: 'Skala', anker: 'start' })
+  return b.fertig()
+}
