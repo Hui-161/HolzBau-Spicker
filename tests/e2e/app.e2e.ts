@@ -681,7 +681,7 @@ test('Maschinenwinkel: Kerve von der Unterseite mit Tiefe, beide Schnitte, Zähl
   await expect(wert('Der andere Schnitt der Kerve: Tiefeneinstellung')).toContainText('7,0')
   // der andere Schnitt steht als Detail und in der Liste: 90° minus Dachneigung
   await expect(page.getByText('Detail Waagschnitt der Kerve: Säge einstellen')).toBeVisible()
-  await expect(wert('Der andere Schnitt der Kerve')).toContainText('55,00°')
+  await expect(wert('Der andere Schnitt der Kerve: Winkel an der Skala')).toContainText('55,00°')
   // Waagschnitt wählen: die Rollen tauschen
   await feld('Schnitt').locator('select').selectOption('waag')
   await expect(wert('Winkel an der Skala der Maschine')).toContainText('55,00°')
