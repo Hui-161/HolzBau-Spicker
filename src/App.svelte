@@ -282,7 +282,12 @@
   {:else if route === 'info'}
     <Info />
   {:else if route === 'ki'}
-    <Assistent />
+    {#if zustand.kiAn}
+      <Assistent />
+    {:else}
+      <p>{t('Der KI-Assistent ist ausgeschaltet. Du kannst ihn in den Einstellungen einschalten.')}</p>
+      <p><a href="#/einstellungen">{t('Einstellungen')}</a></p>
+    {/if}
   {:else if route === 'einstellungen'}
     <Einstellungen />
   {:else if projektSeite}

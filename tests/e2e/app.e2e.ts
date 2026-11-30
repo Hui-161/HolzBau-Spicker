@@ -554,6 +554,10 @@ test('Menüleiste springt zwischen Funktionen, Laufmaß wechselt die Seite', asy
 
 test('KI-Assistent: Schlüssel hinterlegen, Aufgabe stellen, Vorschlag in den Rechner übernehmen', async ({ page }) => {
   const fehler = sammleFehler(page)
+  // ab Werk ausgeschaltet: hier von Anfang an eingeschaltet
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('holzbau.v1')) localStorage.setItem('holzbau.v1', JSON.stringify({ sprache: 'de', kiAn: true }))
+  })
   await mitSprache(page, 'de')
   // Die API wird nachgestellt: erste Antwort ruft das Werkzeug „rechne“ auf, die zweite fasst zusammen
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST, OPTIONS' }
@@ -694,6 +698,28 @@ test('Maschinenwinkel: Kerve von der Unterseite mit Tiefe, beide Schnitte, Zähl
   await feld('Maschine liegt auf').locator('select').selectOption('flanke')
   await expect(page.getByText('Detail Senkelschnitt der Kerve')).toHaveCount(0)
   await expect(page.getByText('keine Schrägstellung nötig')).toBeVisible()
+  expect(fehler).toEqual([])
+})
+
+test('KI-Assistent ist ab Werk aus und lässt sich nur in den Einstellungen einschalten', async ({ page }) => {
+  const fehler = sammleFehler(page)
+  await mitSprache(page, 'de')
+  await page.goto('./')
+  // keine Kachel, und die Adresse führt nicht zum Assistenten
+  await expect(page.getByRole('link', { name: /KI-Assistent/ })).toHaveCount(0)
+  await page.goto('./#/ki')
+  await expect(page.getByText('Der KI-Assistent ist ausgeschaltet')).toBeVisible()
+  await expect(page.getByPlaceholder(/Aufgabe|frage/i)).toHaveCount(0)
+  // in den Einstellungen einschalten: Kachel erscheint
+  await page.getByRole('link', { name: 'Einstellungen' }).first().click()
+  await page.getByRole('checkbox', { name: 'KI-Assistent einschalten' }).check()
+  await page.goto('./')
+  await expect(page.getByRole('link', { name: /KI-Assistent/ })).toBeVisible()
+  // wieder ausschalten
+  await page.goto('./#/einstellungen')
+  await page.getByRole('checkbox', { name: 'KI-Assistent einschalten' }).uncheck()
+  await page.goto('./')
+  await expect(page.getByRole('link', { name: /KI-Assistent/ })).toHaveCount(0)
   expect(fehler).toEqual([])
 })
 

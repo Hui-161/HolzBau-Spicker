@@ -44,8 +44,8 @@ interface Gespeichert {
   ausgeblendet: string[]
   /** Reihenfolge der Abschnitte auf der Startseite */
   gruppenFolge: string[]
-  /** Kachel „KI-Assistent“ auf der Startseite zeigen */
-  kiKachel: boolean
+  /** KI-Assistent eingeschaltet – nur über die Einstellungen, ab Werk aus */
+  kiAn: boolean
   /** weitere Ausgaben einer Funktion mit eigenen Eingaben, z. B. „sparren~2“ */
   kopien: string[]
   /** Hinweis „auf dem Startbildschirm installieren“ weggeklickt */
@@ -117,7 +117,7 @@ function pruefeStand(d: Record<string, unknown>): Gespeichert {
     thema: d.thema === 'hell' || d.thema === 'dunkel' ? d.thema : 'auto',
     ausgeblendet: woerter(d.ausgeblendet, 200),
     gruppenFolge: woerter(d.gruppenFolge, 20),
-    kiKachel: d.kiKachel !== false,
+    kiAn: d.kiAn === true,
     kopien: woerter(d.kopien, 30).filter((x) => /^[a-z0-9-]+~[2-9]$/i.test(x)),
     installWeg: d.installWeg === true,
     leisteEigen: d.leisteEigen === true,

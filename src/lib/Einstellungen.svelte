@@ -105,11 +105,17 @@
 </section>
 
 <section>
-  <h2>{t('Startseite bearbeiten')}</h2>
+  <h2>{t('KI-Assistent (freiwillig)')}</h2>
   <label class="schalter">
-    <input type="checkbox" checked={zustand.kiKachel} onchange={(e) => ((zustand.kiKachel = e.currentTarget.checked), speichere())} />
-    {t('Kachel „KI-Assistent“ zeigen')}
+    <input type="checkbox" checked={zustand.kiAn} onchange={(e) => ((zustand.kiAn = e.currentTarget.checked), speichere())} />
+    {t('KI-Assistent einschalten')}
   </label>
+  <p class="leise">{t('Ab Werk aus. Eingeschaltet erscheint er auf der Startseite und braucht deinen eigenen API-Schlüssel; dann gehen deine Fragen, die Eingaben der abgefragten Rechner und hochgeladene Datenblätter an die Claude-API von Anthropic. Ausgeschaltet wird nichts übertragen.')}</p>
+  {#if zustand.kiAn}<p><a href="#/ki">{t('KI-Assistent öffnen')}</a></p>{/if}
+</section>
+
+<section>
+  <h2>{t('Startseite bearbeiten')}</h2>
   <p class="leise">{t('Abschnitte mit den Pfeilen verschieben, Funktionen per Haken ein- oder ausblenden. Ausgeblendete Funktionen findet die Suche weiterhin.')}</p>
   {#each gruppen as g, i (g)}
     <div class="gruppe">

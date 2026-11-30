@@ -32,7 +32,7 @@
   <p>{t('Fotos, Unterschrift und Sensorwerte werden nur auf dem Gerät verarbeitet und nicht gespeichert.')}</p>
   <p>
     {t(
-      'Ausnahme ist der freiwillige KI-Assistent: Er ist nur aktiv, wenn du einen eigenen API-Schlüssel hinterlegst. Dann gehen deine Frage, die Eingaben der abgefragten Rechner und hochgeladene Datenblätter an die Claude-API von Anthropic (api.anthropic.com). Der Schlüssel liegt nur im Speicher dieses Geräts. Für das Diktat nutzt der Browser seine eigene Spracherkennung.'
+      'Ausnahme ist der freiwillige KI-Assistent: Er ist ab Werk ausgeschaltet und nur aktiv, wenn du ihn in den Einstellungen einschaltest und einen eigenen API-Schlüssel hinterlegst. Dann gehen deine Frage, die Eingaben der abgefragten Rechner und hochgeladene Datenblätter an die Claude-API von Anthropic (api.anthropic.com). Der Schlüssel liegt nur im Speicher dieses Geräts. Für das Diktat nutzt der Browser seine eigene Spracherkennung.'
     )}
   </p>
   <p>

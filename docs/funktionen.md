@@ -74,6 +74,7 @@ Alle offenen Punkte, Unklarheiten und ausstehenden Tests stehen in [veroeffentli
 
 ## KI-Assistent (freiwillig)
 
+- Ab Werk ausgeschaltet: erst in den Einstellungen einschalten (dann erscheint die Kachel auf der Startseite); solange er aus ist, wird nichts übertragen und `#/ki` zeigt nur einen Hinweis
 - Nur aktiv, wenn der Nutzer einen eigenen API-Schlüssel der Claude-API hinterlegt; der Schlüssel liegt getrennt von den Projektdaten im Speicher des Geräts (`holzbau.ki`) und kommt in keine Sicherung und keinen Teilen-Link
 - Aufgabe eintippen oder diktieren: Das Modell wählt den Rechner und nennt die Eingaben, gerechnet wird vom Rechenkern (`src/lib/kiwerkzeug.ts`); die Eingaben lassen sich mit einem Knopf in den Rechner übernehmen
 - Datenblatt (PDF oder Foto) lesen: Decklängen als Vorschlag mit Fundstelle, nach Prüfung als eigener Ziegel für den Lattungs-Rechner speicherbar
@@ -83,7 +84,7 @@ Alle offenen Punkte, Unklarheiten und ausstehenden Tests stehen in [veroeffentli
 
 ## Bedienung
 
-- Zahnrad oben rechts öffnet die Einstellungen: Darstellung (wie das Gerät, hell, dunkel), Längeneinheit, Sprache, Funktion zweimal nutzen (weitere Ausgabe mit eigenen Eingaben, z. B. „Sparren 2“, Kennung `sparren~2`), Startseite bearbeiten (Abschnitte verschieben, Funktionen ausblenden, KI-Kachel), App installieren, alle Eingaben zurücksetzen (Projekte, Notizen, Dokumente und Fotos bleiben).
+- Zahnrad oben rechts öffnet die Einstellungen: Darstellung (wie das Gerät, hell, dunkel), Längeneinheit, Sprache, Funktion zweimal nutzen (weitere Ausgabe mit eigenen Eingaben, z. B. „Sparren 2“, Kennung `sparren~2`), KI-Assistent ein-/ausschalten (ab Werk aus), Startseite bearbeiten (Abschnitte verschieben, Funktionen ausblenden), App installieren, alle Eingaben zurücksetzen (Projekte, Notizen, Dokumente und Fotos bleiben).
 - Im Telefon-Browser erscheint oben ein Hinweis zum Installieren auf dem Startbildschirm (Chrome/Edge/Samsung mit Installieren-Knopf, iPhone/iPad mit Anleitung über „Teilen“); wegklickbar, in den Einstellungen wieder einschaltbar.
 - Menüleiste unten: zuletzt benutzte Funktion links, oder eigene Reihenfolge (gedrückt halten und innerhalb der Leiste verschieben, am Rand rollt die Leiste mit; danach bleibt die Reihenfolge stehen, umschaltbar in den Einstellungen); gedrückt halten hebt eine Funktion aus der Leiste, auf das Feld „Entfernen“ darüber ziehen und loslassen entfernt sie (mit „Rückgängig“), anderswo loslassen lässt sie stehen; am Rechner auch Rechtsklick und „Entfernen“ anklicken.
 

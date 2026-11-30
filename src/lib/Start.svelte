@@ -60,7 +60,7 @@
   <strong>{aktivesProjekt().name}</strong>
   <span class="mehr">{t('Projekte & Notizen')} ›</span>
 </a>
-{#if zustand.kiKachel}<a class="projekt" href="#/ki">
+{#if zustand.kiAn}<a class="projekt" href="#/ki">
   <span>{t('KI-Assistent')}</span>
   <strong>{t('Sprechen, Datenblatt lesen')}</strong>
   <span class="mehr">{t('freiwillig, eigener API-Schlüssel')} ›</span>
