@@ -75,25 +75,23 @@ export const skalenwert = (schraeg: number, zaehlweise: Zaehlweise): number => (
 
 /**
  * Kerve, von der Unterseite des Sparrens aus gesägt (Sohle liegt auf der Unterseite).
- * Die Tiefe wird winkelrecht zur Unterseite gemessen. Die Kervenecke C liegt um diese Tiefe über der
- * Unterseite; der Senkelschnitt läuft lotrecht von der Unterseite zu C, der Waagschnitt waagerecht von C
- * zur Unterseite. Weil C in beiden Fällen um die Kerventiefe von der Sohle entfernt ist, steht das Blatt bei
- * beiden Schnitten genau diese Tiefe unter der Sohle.
+ * Die Kerventiefe wird winkelrecht zur Unterseite gemessen (wie im Sparren-Rechner). Die Kervenecke C liegt um
+ * diese Tiefe über der Unterseite; der Senkelschnitt läuft lotrecht von der Unterseite zu C, der Waagschnitt
+ * waagerecht von C zur Unterseite. Die Tiefe an der Säge ist die Blatttiefe entlang des Blatts (die Tiefenskala
+ * hängt am Körper der Säge und neigt sich mit dem Blatt mit): Kerventiefe / cos(Schrägstellung).
  */
-export function kerveSaege(neigung: number, tiefe: number) {
-  pruefe(Number.isFinite(tiefe) && tiefe > 0, 'Die Kerventiefe muss größer als 0 sein.')
+export function kerveSaege(neigung: number, kerventiefe: number) {
+  pruefe(Number.isFinite(kerventiefe) && kerventiefe > 0, 'Die Kerventiefe muss größer als 0 sein.')
   const senkel = maschinenwinkel('senkel', neigung, 'unten')
   const waag = maschinenwinkel('waag', neigung, 'unten')
   const r = rad(neigung)
-  const laenge = (schraeg: number): number => tiefe / Math.cos(rad(schraeg))
+  const blatttiefe = (schraeg: number): number => kerventiefe / Math.cos(rad(schraeg))
   return {
-    senkel: { ...senkel, laenge: laenge(senkel.schraeg) },
-    waag: { ...waag, laenge: laenge(waag.schraeg) },
-    /** Überstand des Blatts unter der Sohle, winkelrecht zur Sohle gemessen */
-    einstelltiefe: tiefe,
+    senkel: { ...senkel, tiefe: blatttiefe(senkel.schraeg) },
+    waag: { ...waag, tiefe: blatttiefe(waag.schraeg) },
     /** Abstand der beiden Schnitte an der Unterseite, entlang der Sparrenkante */
-    breite: tiefe / (Math.sin(r) * Math.cos(r)),
+    breite: kerventiefe / (Math.sin(r) * Math.cos(r)),
     /** Versatz der Kervenecke gegenüber dem Senkelschnitt, entlang der Unterseite */
-    versatz: tiefe * Math.tan(r),
+    versatz: kerventiefe * Math.tan(r),
   }
 }

@@ -1100,18 +1100,19 @@ export const RECHNER: Rechner[] = [
         details: rAndere ? detail(andere === 'waag' ? 'Detail Waagschnitt der Kerve: Säge einstellen' : 'Detail Senkelschnitt der Kerve: Säge einstellen', szene(andere, rAndere.schraeg)) : undefined,
         ausgaben: [
           W('Winkel an der Skala der Maschine', skala, true),
-          ...(ks ? [L('Tiefeneinstellung der Säge (Überstand des Blatts unter der Sohle)', ks.einstelltiefe * k.jeCm, true)] : []),
+          ...(ks ? [L('Tiefeneinstellung der Säge (Blatttiefe unter der Sohle, entlang des Blatts)', (sch === 'waag' ? ks.waag.tiefe : ks.senkel.tiefe) * k.jeCm, true)] : []),
           W('Schrägstellung θ des Blatts (gegen die Rechtwinklige zur Auflage)', r.schraeg),
           W('Winkel β der Schnittfläche zur Auflagefläche', r.zurFlaeche),
           ...(frei ? [] : [W('Schnittlinie auf der Auflagefläche, gegen die Rechtwinklige zur Sparrenachse', r.anriss)]),
-          ...(ks ? [L('Schnittlänge im Blatt (entlang der Schnittfläche)', (sch === 'waag' ? ks.waag.laenge : ks.senkel.laenge) * k.jeCm)] : []),
+          ...(ks ? [L('Der andere Schnitt der Kerve: Tiefeneinstellung der Säge', (sch === 'waag' ? ks.senkel.tiefe : ks.waag.tiefe) * k.jeCm)] : []),
           ...(rAndere ? [{ label: 'Der andere Schnitt der Kerve: Winkel an der Skala', wert: skalenwert(rAndere.schraeg, zaehlweise), art: 'ang' as const }] : []),
         ],
         hinweise: [
           'Maschinen zählen unterschiedlich: Zählweise der Skala in der Anleitung prüfen und mit einem Probeschnitt am Abfallstück und einem Winkelmesser kontrollieren.',
           ...(max !== undefined && r.schraeg > max + 1e-9 ? ['Die nötige Schrägstellung ist größer als der eingetragene Schwenkbereich der Maschine. Möglich: die Maschine auf die Seitenfläche setzen (Schrägstellung 0°, die Schnitttiefe muss für die Holzbreite reichen) oder von Hand nacharbeiten.'] : []),
           ...(kerve && Math.max(r.schraeg, rAndere?.schraeg ?? 0) > 45 ? ['Nicht jede Säge lässt sich so weit schrägstellen. Schwenkbereich laut Anleitung prüfen; sonst den Schnitt von der Seitenfläche aus sägen (0°) oder von Hand nacharbeiten.'] : []),
-          ...(kerve ? ['Die Tiefe gilt für die Spitze des Blatts. Das Blatt schneidet an Anfang und Ende rund aus: die Ecken der Kerve mit der Handsäge nacharbeiten. Bei schräg gestelltem Blatt kann die Tiefenskala der Säge abweichen: den Überstand unter der Sohle nachmessen.'] : []),
+          ...(kerve ? ['Eine Säge neigt sich nur zu einer Seite. Muss das Blatt für einen Schnitt zur anderen Seite geneigt sein, die Säge von der anderen Seite des Sparrens ansetzen (im Bild gespiegelt); bei Linksblatt-Sägen ist es umgekehrt.'] : []),
+          ...(kerve ? ['Die Tiefe ist die Blatttiefe entlang des Blatts bis zur Kervenecke, nicht die Kerventiefe winkelrecht zum Holz. Das Blatt schneidet an Anfang und Ende rund aus: die Ecken der Kerve mit der Handsäge nacharbeiten. Tiefenskala nach einem Probeschnitt kontrollieren.'] : []),
           ...(!frei && auflage === 'flanke' && r.schraeg < 1e-6 ? ['Die Maschine liegt auf der Seitenfläche: Das Blatt steht rechtwinklig dazu, es ist keine Schrägstellung nötig. Die Schnitttiefe der Maschine muss für die Holzbreite reichen; der Anriss auf der Seitenfläche führt die Maschine.'] : []),
         ],
       }

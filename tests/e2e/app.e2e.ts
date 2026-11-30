@@ -676,15 +676,16 @@ test('Maschinenwinkel: Kerve von der Unterseite mit Tiefe, beide Schnitte, Zähl
   // Senkelschnitt: Blatt steht um die Dachneigung schräg, Tiefeneinstellung = Kerventiefe
   await expect(erg).toContainText('Winkel an der Skala der Maschine')
   await expect(wert('Winkel an der Skala')).toContainText('35,00°')
-  await expect(wert('Tiefeneinstellung der Säge')).toContainText('4,0')
-  await expect(wert('Schnittlänge im Blatt')).toContainText('4,9')
+  // Blatttiefe entlang des Blatts: 4 / cos 35° = 4,9 (nicht die 4,0 winkelrecht zum Holz)
+  await expect(wert('Tiefeneinstellung der Säge')).toContainText('4,9')
+  await expect(wert('Der andere Schnitt der Kerve: Tiefeneinstellung')).toContainText('7,0')
   // der andere Schnitt steht als Detail und in der Liste: 90° minus Dachneigung
   await expect(page.getByText('Detail Waagschnitt der Kerve: Säge einstellen')).toBeVisible()
   await expect(wert('Der andere Schnitt der Kerve')).toContainText('55,00°')
   // Waagschnitt wählen: die Rollen tauschen
   await feld('Schnitt').locator('select').selectOption('waag')
   await expect(wert('Winkel an der Skala der Maschine')).toContainText('55,00°')
-  await expect(wert('Schnittlänge im Blatt')).toContainText('7,0')
+  await expect(wert('Tiefeneinstellung der Säge (Blatttiefe')).toContainText('7,0')
   await expect(page.getByText('Detail Senkelschnitt der Kerve: Säge einstellen')).toBeVisible()
   // Skala zählt von der Fläche: 90° − 55° = 35°
   await feld('Zählweise der Maschinenskala').locator('select').selectOption('flaeche')
