@@ -1,12 +1,12 @@
 import { dachfensterWechsel, dachflaecheSattel, gaubenSparrenliste, grat, gratAnfall, gratAnriss, gratKerve, sattelgaube, walmgaube, pultdach, schleppgaube, zeltdach, kehlbalken, lattung, schifter, neigungAusGrad, neigungAusMass, neigungAusProzent, sparren } from '../core/dach'
 import { bogen, diagonale, dreieck, dreiVierFuenf, rechtwinklig } from '../core/dreieck'
-import { maschinenwinkel, skalenwert, umrechnen } from '../core/maschinenwinkel'
+import { kerveSaege, maschinenwinkel, skalenwert, umrechnen } from '../core/maschinenwinkel'
 import { einteilung, laufmasse, sparrenEinteilung, stabAnzahl, type EinteilArt } from '../core/einteilung'
 import { gelaenderstaebe, holzmenge, leseLaengen, massstab, treppe } from '../core/sonstiges'
 import { leseStueckliste, stosse, zuschnitt } from '../core/stueckliste'
 import { FAUSTREGELN, TRAEGERARTEN, vorbemessung, type Faustbauteil, type Traegerart } from '../core/vorbemessung'
 import { mindestabstaende, mindestabstaendeStift, mindestholzdicke, type Vorbohrung } from '../core/verbindung'
-import { zeichneMaschinenwinkel, zeichneQuerschnitt, zeichneTraeger, zeichneTreppe, zeichneDachGrundriss, zeichneSatteldach, zeichneBogen, zeichneDiagonale, zeichneAbstaende, zeichneLattung, zeichneFirst, zeichneTraufe, zeichneDachflaeche, zeichneGaubeAnschluss, zeichneGaubeLaengs, zeichneGaubeQuer, zeichneKehlbalkenAnschluss, zeichneKehlbalkenStueck, zeichneDachfenster, zeichneDreieck, zeichneGratAnfall, zeichneGratKerve, zeichneHexenschnitt, zeichneGratFuss, zeichneGratQuerschnitt, zeichneGratSeite, zeichneKerve, zeichneEinteilung, zeichneGaube, zeichneSattelgaube, zeichneGrat, zeichneKehlbalken, zeichnePultdach, zeichneSparren, zeichneZeltdach } from './zeichnung'
+import { zeichneMaschinenwinkel, zeichneSaegeKerve, zeichneQuerschnitt, zeichneTraeger, zeichneTreppe, zeichneDachGrundriss, zeichneSatteldach, zeichneBogen, zeichneDiagonale, zeichneAbstaende, zeichneLattung, zeichneFirst, zeichneTraufe, zeichneDachflaeche, zeichneGaubeAnschluss, zeichneGaubeLaengs, zeichneGaubeQuer, zeichneKehlbalkenAnschluss, zeichneKehlbalkenStueck, zeichneDachfenster, zeichneDreieck, zeichneGratAnfall, zeichneGratKerve, zeichneHexenschnitt, zeichneGratFuss, zeichneGratQuerschnitt, zeichneGratSeite, zeichneKerve, zeichneEinteilung, zeichneGaube, zeichneSattelgaube, zeichneGrat, zeichneKehlbalken, zeichnePultdach, zeichneSparren, zeichneZeltdach } from './zeichnung'
 import { alleZiegel, maxBeiNeigung } from './ziegel'
 import { opt, zahl, type Ausgabe, type Feld, type Liste, type Rechner, type Werte, type Zeichnung } from './types'
 
@@ -1013,13 +1013,13 @@ export const RECHNER: Rechner[] = [
 
   {
     id: 'maschinenwinkel',
-    beispiel: { a: 30, phi: 45, w: 30 },
-    // die Neigung steht schon im Sparren-Rechner
+    beispiel: { a: 30, phi: 45, w: 30, k: 4 },
+    // Neigung und Kerventiefe stehen schon im Sparren-Rechner
     uebernahme: {
       von: 'sparren',
       werte: (q) => {
-        const a = q.a as number
-        return Number.isFinite(a) && a > 0 && a < 90 ? { a } : undefined
+        const [a, k] = [q.a as number, q.k as number]
+        return Number.isFinite(a) && a > 0 && a < 90 ? { a, ...(Number.isFinite(k) && k > 0 ? { k } : {}) } : undefined
       },
     },
     titel: 'Maschinenwinkel (Säge, Fräse)',
@@ -1046,13 +1046,15 @@ export const RECHNER: Rechner[] = [
         id: 'auf',
         label: 'Maschine liegt auf',
         art: 'select',
-        vorgabe: 'oben',
+        vorgabe: 'unten',
         wenn: (w) => w.sch !== 'frei',
         optionen: [
-          { wert: 'oben', label: 'der Oberseite des Sparrens (geneigte Fläche)' },
+          { wert: 'unten', label: 'der Unterseite des Sparrens (Kerve: Sparren liegt mit der Unterseite oben)' },
+          { wert: 'oben', label: 'der Oberseite des Sparrens' },
           { wert: 'flanke', label: 'der Seitenfläche des Sparrens' },
         ],
       },
+      { id: 'k', label: 'Kerventiefe', art: 'len', optional: true, hinweis: 'winkelrecht zur Sparrenunterseite gemessen, wie im Sparren-Rechner; daraus folgt die Tiefeneinstellung der Säge', wenn: (w) => (w.sch === 'senkel' || w.sch === 'waag') && (w.auf ?? 'unten') === 'unten' },
       { id: 'w', label: 'Winkel am Holz', art: 'ang', wenn: (w) => w.sch === 'frei' },
       {
         id: 'bez',
@@ -1077,26 +1079,39 @@ export const RECHNER: Rechner[] = [
       },
       { id: 'max', label: 'Größte Schrägstellung der Maschine', art: 'ang', optional: true, hinweis: 'Schwenkbereich laut Anleitung; dann kommt ein Hinweis, wenn er nicht reicht' },
     ],
-    rechne: (w) => {
+    rechne: (w, k) => {
       const frei = w.sch === 'frei'
       const sch = (['senkel', 'waag', 'quer', 'lot'] as const).find((x) => x === w.sch) ?? 'senkel'
-      const auflage = w.auf === 'flanke' ? 'flanke' : 'oben'
+      const auflage = w.auf === 'flanke' ? 'flanke' : w.auf === 'oben' ? 'oben' : 'unten'
       const bezug = w.bez === 'senkrechte' ? 'senkrechte' : 'flaeche'
       const zaehlweise = w.sk === 'flaeche' ? 'flaeche' : 'lot'
       const r = frei ? umrechnen(zahl(w, 'w'), bezug) : maschinenwinkel(sch, zahl(w, 'a'), auflage, sch === 'lot' ? zahl(w, 'phi') : 0)
       const skala = skalenwert(r.schraeg, zaehlweise)
       const max = opt(w, 'max')
+      // Kerve von der Unterseite: Säge einstellen mit Piktogramm und Tiefe
+      const kerve = !frei && auflage === 'unten' && (sch === 'senkel' || sch === 'waag')
+      const tiefe = opt(w, 'k')
+      const ks = kerve && tiefe !== undefined && tiefe > 0 ? kerveSaege(zahl(w, 'a'), tiefe / k.jeCm) : undefined
+      const andere = sch === 'senkel' ? 'waag' : 'senkel'
+      const rAndere = kerve ? maschinenwinkel(andere, zahl(w, 'a'), 'unten') : undefined
+      const szene = (art: 'senkel' | 'waag', winkel: number) => zeichneSaegeKerve({ schnitt: art, neigung: zahl(w, 'a'), tiefe: tiefe ?? NaN, schraeg: winkel, skala: skalenwert(winkel, zaehlweise) })
       return {
-        zeichnung: zeichneMaschinenwinkel({ schnitt: frei ? 'frei' : sch, auflage, neigung: frei ? 0 : zahl(w, 'a'), grundriss: sch === 'lot' ? zahl(w, 'phi') : 0, schraeg: r.schraeg, anriss: r.anriss, skala, zaehlweise, bezug }),
+        zeichnung: kerve ? szene(sch === 'waag' ? 'waag' : 'senkel', r.schraeg) : zeichneMaschinenwinkel({ schnitt: frei ? 'frei' : sch, auflage, neigung: frei ? 0 : zahl(w, 'a'), grundriss: sch === 'lot' ? zahl(w, 'phi') : 0, schraeg: r.schraeg, anriss: r.anriss, skala, zaehlweise, bezug }),
+        details: rAndere ? detail(andere === 'waag' ? 'Detail Waagschnitt der Kerve: Säge einstellen' : 'Detail Senkelschnitt der Kerve: Säge einstellen', szene(andere, rAndere.schraeg)) : undefined,
         ausgaben: [
           W('Winkel an der Skala der Maschine', skala, true),
+          ...(ks ? [L('Tiefeneinstellung der Säge (Überstand des Blatts unter der Sohle)', ks.einstelltiefe * k.jeCm, true)] : []),
           W('Schrägstellung θ des Blatts (gegen die Rechtwinklige zur Auflage)', r.schraeg),
           W('Winkel β der Schnittfläche zur Auflagefläche', r.zurFlaeche),
           ...(frei ? [] : [W('Schnittlinie auf der Auflagefläche, gegen die Rechtwinklige zur Sparrenachse', r.anriss)]),
+          ...(ks ? [L('Schnittlänge im Blatt (entlang der Schnittfläche)', (sch === 'waag' ? ks.waag.laenge : ks.senkel.laenge) * k.jeCm)] : []),
+          ...(rAndere ? [{ label: 'Der andere Schnitt der Kerve: Winkel an der Skala', wert: skalenwert(rAndere.schraeg, zaehlweise), art: 'ang' as const }] : []),
         ],
         hinweise: [
           'Maschinen zählen unterschiedlich: Zählweise der Skala in der Anleitung prüfen und mit einem Probeschnitt am Abfallstück und einem Winkelmesser kontrollieren.',
           ...(max !== undefined && r.schraeg > max + 1e-9 ? ['Die nötige Schrägstellung ist größer als der eingetragene Schwenkbereich der Maschine. Möglich: die Maschine auf die Seitenfläche setzen (Schrägstellung 0°, die Schnitttiefe muss für die Holzbreite reichen) oder von Hand nacharbeiten.'] : []),
+          ...(kerve && Math.max(r.schraeg, rAndere?.schraeg ?? 0) > 45 ? ['Nicht jede Säge lässt sich so weit schrägstellen. Schwenkbereich laut Anleitung prüfen; sonst den Schnitt von der Seitenfläche aus sägen (0°) oder von Hand nacharbeiten.'] : []),
+          ...(kerve ? ['Die Tiefe gilt für die Spitze des Blatts. Das Blatt schneidet an Anfang und Ende rund aus: die Ecken der Kerve mit der Handsäge nacharbeiten. Bei schräg gestelltem Blatt kann die Tiefenskala der Säge abweichen: den Überstand unter der Sohle nachmessen.'] : []),
           ...(!frei && auflage === 'flanke' && r.schraeg < 1e-6 ? ['Die Maschine liegt auf der Seitenfläche: Das Blatt steht rechtwinklig dazu, es ist keine Schrägstellung nötig. Die Schnitttiefe der Maschine muss für die Holzbreite reichen; der Anriss auf der Seitenfläche führt die Maschine.'] : []),
         ],
       }

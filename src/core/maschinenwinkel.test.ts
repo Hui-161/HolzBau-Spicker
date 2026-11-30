@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { maschinenwinkel, skalenwert, umrechnen } from './maschinenwinkel'
+import { kerveSaege, maschinenwinkel, skalenwert, umrechnen } from './maschinenwinkel'
 
 describe('Maschinenwinkel am geneigten Sparren', () => {
   it('Sohle auf der Oberseite: Senkelschnitt steht um die Dachneigung schräg, Waagschnitt um den Rest auf 90°', () => {
@@ -69,3 +69,36 @@ describe('Umrechnung und Skala', () => {
     expect(skalenwert(0, 'flaeche')).toBe(90)
   })
 })
+
+describe('Kerve von der Unterseite', () => {
+  it('Unterseite und Oberseite haben dieselben Winkel', () => {
+    for (const sch of ['senkel', 'waag', 'quer'] as const) expect(maschinenwinkel(sch, 33, 'unten')).toEqual(maschinenwinkel(sch, 33, 'oben'))
+    expect(maschinenwinkel('lot', 33, 'unten', 25)).toEqual(maschinenwinkel('lot', 33, 'oben', 25))
+  })
+  it('Blattüberstand ist die Kerventiefe, die Schnittlänge im Blatt folgt aus der Schrägstellung', () => {
+    const r = kerveSaege(35, 4)
+    expect(r.einstelltiefe).toBe(4)
+    expect(r.senkel.schraeg).toBeCloseTo(35, 9)
+    expect(r.waag.schraeg).toBeCloseTo(55, 9)
+    expect(r.senkel.laenge).toBeCloseTo(4 / Math.cos((35 * Math.PI) / 180), 9)
+    expect(r.waag.laenge).toBeCloseTo(4 / Math.sin((35 * Math.PI) / 180), 9)
+  })
+  it('die Kervenecke liegt lotrecht über dem Senkelschnitt und waagerecht neben dem Waagschnitt', () => {
+    // Sparrenkoordinaten: s entlang der Unterseite, t winkelrecht ins Holz; Welt: x waagerecht, y lotrecht
+    const neigung = 35
+    const r = (neigung * Math.PI) / 180
+    const welt = (s: number, t: number): [number, number] => [s * Math.cos(r) - t * Math.sin(r), s * Math.sin(r) + t * Math.cos(r)]
+    const k = kerveSaege(neigung, 4)
+    const c = welt(k.versatz, 4)
+    const u2 = welt(k.breite, 0)
+    expect(c[0]).toBeCloseTo(0, 9) // Senkelschnitt von (0,0) nach C ist lotrecht
+    expect(c[1]).toBeCloseTo(k.senkel.laenge, 9)
+    expect(u2[1]).toBeCloseTo(c[1], 9) // Waagschnitt von C zur Unterseite ist waagerecht
+    expect(u2[0] - c[0]).toBeCloseTo(k.waag.laenge, 9)
+  })
+  it('lehnt eine Tiefe ohne Wert ab', () => {
+    expect(() => kerveSaege(30, 0)).toThrow()
+    expect(() => kerveSaege(30, NaN)).toThrow()
+  })
+})
+

@@ -662,3 +662,37 @@ test('Installationshinweis im Telefon-Browser, wegklickbar', async ({ browser })
   await expect(hinweis).toHaveCount(0)
   await kontext.close()
 })
+
+test('Maschinenwinkel: Kerve von der Unterseite mit Tiefe, beide Schnitte, Zählweise der Skala', async ({ page }) => {
+  const fehler = sammleFehler(page)
+  await mitSprache(page, 'de')
+  await page.goto('./#/maschinenwinkel')
+  const feld = (name: string) => page.locator('form label').filter({ hasText: new RegExp(`^\\s*${name}`) }).first()
+  await feld('Neigung des Holzes').locator('input').fill('35')
+  await feld('Kerventiefe').locator('input').fill('4')
+  const erg = page.locator('.ergebnis').first()
+  // Ergebnisliste: Bezeichnung (dt) und Wert (dd)
+  const wert = (name: string) => erg.locator('dt', { hasText: name }).first().locator('xpath=following-sibling::dd[1]')
+  // Senkelschnitt: Blatt steht um die Dachneigung schräg, Tiefeneinstellung = Kerventiefe
+  await expect(erg).toContainText('Winkel an der Skala der Maschine')
+  await expect(wert('Winkel an der Skala')).toContainText('35,00°')
+  await expect(wert('Tiefeneinstellung der Säge')).toContainText('4,0')
+  await expect(wert('Schnittlänge im Blatt')).toContainText('4,9')
+  // der andere Schnitt steht als Detail und in der Liste: 90° minus Dachneigung
+  await expect(page.getByText('Detail Waagschnitt der Kerve: Säge einstellen')).toBeVisible()
+  await expect(wert('Der andere Schnitt der Kerve')).toContainText('55,00°')
+  // Waagschnitt wählen: die Rollen tauschen
+  await feld('Schnitt').locator('select').selectOption('waag')
+  await expect(wert('Winkel an der Skala der Maschine')).toContainText('55,00°')
+  await expect(wert('Schnittlänge im Blatt')).toContainText('7,0')
+  await expect(page.getByText('Detail Senkelschnitt der Kerve: Säge einstellen')).toBeVisible()
+  // Skala zählt von der Fläche: 90° − 55° = 35°
+  await feld('Zählweise der Maschinenskala').locator('select').selectOption('flaeche')
+  await expect(wert('Winkel an der Skala der Maschine')).toContainText('35,00°')
+  // Sohle auf der Seitenfläche: keine Schrägstellung, kein Kerven-Detail
+  await feld('Maschine liegt auf').locator('select').selectOption('flanke')
+  await expect(page.getByText('Detail Senkelschnitt der Kerve')).toHaveCount(0)
+  await expect(page.getByText('keine Schrägstellung nötig')).toBeVisible()
+  expect(fehler).toEqual([])
+})
+

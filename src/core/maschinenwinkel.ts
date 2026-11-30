@@ -12,8 +12,11 @@ import { pruefe } from './trig'
  * quer dazu, z lotrecht. Der Sparren steigt mit der Neigung in x-Richtung.
  */
 export type Schnitt = 'senkel' | 'waag' | 'quer' | 'lot'
-/** Fläche, auf der die Maschine mit der Sohle liegt */
-export type Auflage = 'oben' | 'flanke'
+/**
+ * Fläche, auf der die Maschine mit der Sohle liegt. Oberseite und Unterseite des Sparrens sind parallel:
+ * die Winkel sind dieselben, nur die Seite, von der aus ins Holz geschnitten wird, ist eine andere.
+ */
+export type Auflage = 'oben' | 'unten' | 'flanke'
 /** Skala der Maschine: Blatt rechtwinklig zur Auflage = 0° („lot“) oder Blatt in der Auflage = 0° („flaeche“) */
 export type Zaehlweise = 'lot' | 'flaeche'
 
@@ -50,8 +53,8 @@ export function maschinenwinkel(schnitt: Schnitt, neigung: number, auflage: Aufl
   // Normale der Schnittfläche
   const m: V = schnitt === 'senkel' ? [1, 0, 0] : schnitt === 'waag' ? [0, 0, 1] : schnitt === 'quer' ? achse : [Math.cos(g), Math.sin(g), 0]
   // Normale der Auflagefläche und ihre beiden Richtungen: entlang der Sparrenachse und quer dazu
-  const n: V = auflage === 'oben' ? oben : [0, 1, 0]
-  const quer: V = auflage === 'oben' ? [0, 1, 0] : oben
+  const n: V = auflage === 'flanke' ? [0, 1, 0] : oben
+  const quer: V = auflage === 'flanke' ? oben : [0, 1, 0]
   const sinSchraeg = Math.min(1, Math.abs(punkt(m, n)))
   const schraeg = grad(Math.asin(sinSchraeg))
   // Schnittlinie in der Auflagefläche = Schnitt beider Ebenen
@@ -69,3 +72,28 @@ export function umrechnen(winkel: number, bezug: 'flaeche' | 'senkrechte'): Masc
 
 /** Wert an der Skala der Maschine für eine Schrägstellung. */
 export const skalenwert = (schraeg: number, zaehlweise: Zaehlweise): number => (zaehlweise === 'lot' ? schraeg : 90 - schraeg)
+
+/**
+ * Kerve, von der Unterseite des Sparrens aus gesägt (Sohle liegt auf der Unterseite).
+ * Die Tiefe wird winkelrecht zur Unterseite gemessen. Die Kervenecke C liegt um diese Tiefe über der
+ * Unterseite; der Senkelschnitt läuft lotrecht von der Unterseite zu C, der Waagschnitt waagerecht von C
+ * zur Unterseite. Weil C in beiden Fällen um die Kerventiefe von der Sohle entfernt ist, steht das Blatt bei
+ * beiden Schnitten genau diese Tiefe unter der Sohle.
+ */
+export function kerveSaege(neigung: number, tiefe: number) {
+  pruefe(Number.isFinite(tiefe) && tiefe > 0, 'Die Kerventiefe muss größer als 0 sein.')
+  const senkel = maschinenwinkel('senkel', neigung, 'unten')
+  const waag = maschinenwinkel('waag', neigung, 'unten')
+  const r = rad(neigung)
+  const laenge = (schraeg: number): number => tiefe / Math.cos(rad(schraeg))
+  return {
+    senkel: { ...senkel, laenge: laenge(senkel.schraeg) },
+    waag: { ...waag, laenge: laenge(waag.schraeg) },
+    /** Überstand des Blatts unter der Sohle, winkelrecht zur Sohle gemessen */
+    einstelltiefe: tiefe,
+    /** Abstand der beiden Schnitte an der Unterseite, entlang der Sparrenkante */
+    breite: tiefe / (Math.sin(r) * Math.cos(r)),
+    /** Versatz der Kervenecke gegenüber dem Senkelschnitt, entlang der Unterseite */
+    versatz: tiefe * Math.tan(r),
+  }
+}

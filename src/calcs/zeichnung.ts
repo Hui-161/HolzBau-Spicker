@@ -1,3 +1,4 @@
+import { SAEGE } from './saegebild'
 import type { Mass, Zeichnung } from './types'
 
 /**
@@ -1523,7 +1524,7 @@ export function zeichneQuerschnitt(hoehe: number, breiteVon?: number, breiteBis?
 
 export interface MaschinenBild {
   schnitt: 'senkel' | 'waag' | 'quer' | 'lot' | 'frei'
-  auflage: 'oben' | 'flanke'
+  auflage: 'oben' | 'unten' | 'flanke'
   /** Neigung des Holzes (Dachneigung) */
   neigung: number
   /** lotrechter Schnitt: Winkel im Grundriss */
@@ -1566,7 +1567,7 @@ const rechteck = (x0: number, y0: number, x1: number, y1: number): Punkt[] => [[
 export function zeichneMaschinenwinkel(e: MaschinenBild): Zeichnung | undefined {
   if (!gueltig(e.neigung, e.grundriss, e.schraeg, e.anriss, e.skala)) return undefined
   const frei = e.schnitt === 'frei'
-  const draufsicht = e.schnitt === 'lot' && e.auflage === 'oben'
+  const draufsicht = e.schnitt === 'lot' && e.auflage !== 'flanke'
   const r = wr(frei ? 0 : e.neigung)
   const [cr, sr] = [Math.cos(r), Math.sin(r)]
   const pt = (s: number, t: number): Punkt => [s * cr - t * sr, s * sr + t * cr]
@@ -1606,7 +1607,7 @@ export function zeichneMaschinenwinkel(e: MaschinenBild): Zeichnung | undefined 
     const lam = Math.min(8 / Math.max(Math.cos(mu), 1e-6), 42)
     const v: Punkt = [Math.sin(mu), Math.cos(mu)]
     pts1 = [[-46, -8], [46, 8]]
-    titel = 'Draufsicht auf die Oberseite'
+    titel = e.auflage === 'unten' ? 'Draufsicht auf die Unterseite' : 'Draufsicht auf die Oberseite'
     malen1 = (b) => {
       b.zug(rechteck(-46, -8, 46, 8), FLAECHE, true)
       b.zug([[-46, 0], [46, 0]], ACHSE)
@@ -1621,35 +1622,45 @@ export function zeichneMaschinenwinkel(e: MaschinenBild): Zeichnung | undefined 
       b.mass({ x: 6, y: 36, wert: e.neigung, art: 'ang', klein: true, anker: 'start', vor: 'Neigung α = ', feld: 'a' })
     }
   } else {
-    // Seitenansicht des geneigten Sparrens, P = Anfang der Schnittlinie auf der Oberseite
-    const d: Punkt = e.schnitt === 'waag' ? [1, 0] : e.schnitt === 'quer' ? [sr, -cr] : [0, -1]
-    const dz = -d[0] * sr + d[1] * cr
-    const lam = Math.min(H / Math.max(-dz, 1e-6), 0.45 * L)
+    // Seitenansicht des geneigten Sparrens, P = Anfang der Schnittlinie auf der Auflagefläche (Oberseite oder Unterseite)
+    const unten = e.auflage === 'unten'
+    const zz: Punkt = [-sr, cr]
+    // Normale aus dem Holz heraus zur Sohle hin
+    const nAus: Punkt = unten ? [sr, -cr] : zz
+    const t0 = unten ? -H : 0
+    const P = pt(0, t0)
+    // Blatt ins Holz hinein; bei der Seitenfläche liegt die Linie wie bei der Oberseite
+    const d: Punkt = e.schnitt === 'waag' ? (unten ? [-1, 0] : [1, 0]) : e.schnitt === 'quer' ? [-nAus[0], -nAus[1]] : unten ? [0, 1] : [0, -1]
+    const dz = Math.abs(d[0] * zz[0] + d[1] * zz[1])
+    const lam = Math.min(H / Math.max(dz, 1e-6), 0.45 * L)
     const [A1, A2, A3, A4] = [pt(-L / 2, 0), pt(L / 2, 0), pt(L / 2, -H), pt(-L / 2, -H)]
-    const mz: Punkt = [sr, -cr]
-    const ende: Punkt = [mz[0] * H * 1.3, mz[1] * H * 1.3]
-    const winkelD = (Math.atan2(d[1], d[0]) * 180) / Math.PI
-    const winkelZ = (Math.atan2(mz[1], mz[0]) * 180) / Math.PI
-    pts1 = [A1, A2, A3, A4, [A4[0] + 40, A4[1]], ende, [-ende[0] * 0.8, -ende[1] * 0.8 + 14]]
-    titel = e.auflage === 'oben' ? 'Seitenansicht, Maschine auf der Oberseite' : 'Seitenfläche: Maschine liegt hier auf'
+    const nIn: Punkt = [-nAus[0], -nAus[1]]
+    const ende: Punkt = [P[0] + nIn[0] * H * 1.3, P[1] + nIn[1] * H * 1.3]
+    const anfang: Punkt = [P[0] - nIn[0] * H * 1.0, P[1] - nIn[1] * H * 1.0]
+    const winkel = (v: Punkt): number => (Math.atan2(v[1], v[0]) * 180) / Math.PI
+    pts1 = [A1, A2, A3, A4, [A4[0] + 40, A4[1]], ende, anfang]
+    titel = e.auflage === 'oben' ? 'Seitenansicht, Maschine auf der Oberseite' : e.auflage === 'unten' ? 'Seitenansicht, Maschine auf der Unterseite' : 'Seitenfläche: Maschine liegt hier auf'
     malen1 = (b) => {
       b.zug([A4, [A4[0] + 40, A4[1]]], HILF)
       b.zug([A1, A2, A3, A4], FLAECHE, true)
       bogenUm(b, A4, 30, 0, e.neigung, MASS)
       massPolar(b, A4, 50, e.neigung / 2, { wert: e.neigung, art: 'ang', klein: true, hinterlegt: true, feld: 'a' })
-      if (e.auflage === 'oben') {
-        // Sohle auf der Oberseite, das Blatt schaut oben durch die Sohle
-        b.zug([pt(-12, 0), pt(12, 0), pt(12, 3), pt(-12, 3)], SOHLE, true)
-        b.zug([[-d[0] * 8, -d[1] * 8], [0, 0]], LINIE)
+      if (e.auflage !== 'flanke') {
+        // Sohle auf der Auflagefläche, das Blatt schaut auf der anderen Seite durch die Sohle
+        const [a, c] = unten ? [-H - 3, -H] : [0, 3]
+        b.zug([pt(-12, a), pt(12, a), pt(12, c), pt(-12, c)], SOHLE, true)
+        b.zug([[P[0] - d[0] * 8, P[1] - d[1] * 8], P], LINIE)
       }
-      b.zug([[0, 0], [d[0] * lam, d[1] * lam]], DICK)
-      // Rechtwinklige zur Auflage nach unten (ins Holz) und nach oben (für das Winkelmaß im freien Raum)
-      if (e.schnitt !== 'quer') b.zug([[-ende[0] * 0.8, -ende[1] * 0.8], ende], ACHSE)
+      b.zug([P, [P[0] + d[0] * lam, P[1] + d[1] * lam]], DICK)
+      // Rechtwinklige zur Auflage ins Holz und heraus (für das Winkelmaß im freien Raum)
+      if (e.schnitt !== 'quer') b.zug([anfang, ende], ACHSE)
       // θ (Blatt gegen die Rechtwinklige zur Auflage) bzw. bei Sohle auf der Seitenfläche der Anriss auf der Fläche
-      const wert = e.auflage === 'oben' ? e.schraeg : e.anriss
+      const wert = e.auflage === 'flanke' ? e.anriss : e.schraeg
       if (wert > 0.5 && e.schnitt !== 'quer') {
-        bogenUm(b, [0, 0], 26, winkelD + 180, winkelZ + 180, MASS)
-        massPolar(b, [0, 0], 46, (winkelD + winkelZ) / 2 + 180, { wert, art: 'ang', klein: true, hinterlegt: true, vor: e.auflage === 'oben' ? 'θ = ' : undefined, name: e.auflage === 'oben' ? undefined : 'Anriss' })
+        const [w1, w2] = [winkel([-d[0], -d[1]]), winkel(nAus)]
+        const diff = ((((w2 - w1 + 540) % 360) + 360) % 360) - 180
+        bogenUm(b, P, 26, w1, w1 + diff, MASS)
+        massPolar(b, P, 46, w1 + diff / 2, { wert, art: 'ang', klein: true, hinterlegt: true, vor: e.auflage === 'flanke' ? undefined : 'θ = ', name: e.auflage === 'flanke' ? 'Anriss' : undefined })
       }
       if (e.schnitt === 'lot') b.mass({ x: 6, y: 24, wert: e.grundriss, art: 'ang', klein: true, anker: 'start', vor: 'Grundriss ϕ = ', feld: 'phi' })
     }
@@ -1684,4 +1695,75 @@ export function zeichneMaschinenwinkel(e: MaschinenBild): Zeichnung | undefined 
   b.roh(pfadPx([[sPx, sPy], polar(b, S, rPx + 8, zeiger)], 'fill="none" stroke="#111" stroke-width="2" stroke-linecap="round"'))
   b.mass({ x: sPx + 8, y: sPy + 12, wert: e.skala, art: 'ang', name: 'Skala', anker: 'start' })
   return b.fertig()
+}
+
+/* ---------- Säge einstellen: Kerve von der Unterseite ---------- */
+
+export interface SaegeKerve {
+  /** welcher Schnitt der Kerve */
+  schnitt: 'senkel' | 'waag'
+  /** Dachneigung */
+  neigung: number
+  /** Kerventiefe, winkelrecht zur Sparrenunterseite; ohne Wert bleibt die Tiefe offen */
+  tiefe: number
+  /** Schrägstellung des Blatts gegen die Rechtwinklige zur Sohle */
+  schraeg: number
+  /** Wert an der Skala der Maschine */
+  skala: number
+}
+
+let klammerNr = 0
+
+/**
+ * Der Sparren liegt zum Sägen mit der Unterseite nach oben, die Sohle der Handkreissäge auf der Unterseite.
+ * Das Piktogramm zeigt die Säge von hinten (Blick in Schnittrichtung): die Sohle bleibt flach liegen, das Blatt
+ * ist um θ geneigt und steht genau die Kerventiefe unter der Sohle. Maße in der Einheit der Kerventiefe;
+ * die Säge selbst ist nur ein Sinnbild und nicht maßstäblich.
+ */
+export function zeichneSaegeKerve(e: SaegeKerve): Zeichnung | undefined {
+  if (!gueltig(e.neigung, e.schraeg, e.skala) || !(e.neigung > 0 && e.neigung < 90)) return undefined
+  const mitTiefe = Number.isFinite(e.tiefe) && e.tiefe > 0
+  const u = mitTiefe ? e.tiefe : 1
+  const r = wr(e.neigung)
+  const [sn, cn] = [Math.sin(r), Math.cos(r)]
+  const waag = e.schnitt === 'waag'
+  // Kerve im Schnitt: U1 = Senkelschnitt an der Oberfläche, U2 = Waagschnitt an der Oberfläche, C = Kervenecke
+  const breite = u / (sn * cn)
+  const dx = waag ? -breite : 0
+  const [U1, U2, C]: Punkt[] = [[dx, 0], [breite + dx, 0], [(u * sn) / cn + dx, -u]]
+  const P = waag ? U2 : U1
+  const f = (5 * u) / SAEGE.sohlenlaenge
+  const T = 3 * u
+  const xL = Math.min(U1[0], SAEGE.links * f) - 0.6 * u
+  const xR = Math.max(U2[0], SAEGE.rechts * f) + 0.6 * u
+  // Schrägstellung: der Körper schwenkt um P; beim Senkelschnitt geht das Blatt nach rechts unten, beim Waagschnitt nach links
+  const phi = waag ? e.schraeg : -e.schraeg
+  const [cp, sp] = [Math.cos(wr(phi)), Math.sin(wr(phi))]
+  const ecken = ([[-705, -683], [161, -683], [161, -45], [-705, -45]] as Punkt[]).map(([x, y]): Punkt => [P[0] + f * (x * cp - y * sp), Math.max(0, f * -(x * sp + y * cp))])
+  const b = blatt([[xL, -T], [xR, 0], ...ecken, [P[0], f * 120]], { l: 12, r: 46, o: 36, u: 12 })
+  b.zug([[xL, 0], [xR, 0], [xR, -T], [xL, -T]], FLAECHE, true)
+  // herausgeschnittene Kerve
+  b.zug([U1, C, U2], 'fill="#fff" stroke="#111" stroke-width="0.35" stroke-dasharray="3.5 2" stroke-linejoin="round"', true)
+  b.zug([P, [P[0], -1.5 * u]], ACHSE)
+  b.zug([P, C], DICK)
+  // Säge: Körper schwenkt, die Sohle liegt flach; alles über der Holzoberfläche, darunter wird abgeschnitten
+  const [px0, py0] = b.px(P)
+  const sk = (b.px([1, 0])[0] - b.px([0, 0])[0]) * f
+  const id = `mwk${++klammerNr}`
+  b.roh(`<clipPath id="${id}"><rect x="-100" y="-100" width="${BREITE + 200}" height="${f1(py0 + 100 - 32 * sk)}"/></clipPath>`)
+  b.roh(`<g clip-path="url(#${id})"><g transform="translate(${f1(px0)} ${f1(py0)}) rotate(${f1(phi)}) scale(${sk.toFixed(4)})"><path fill="#111" fill-rule="evenodd" d="${SAEGE.koerper}"/></g></g>`)
+  b.roh(`<g transform="translate(${f1(px0)} ${f1(py0)}) scale(${sk.toFixed(4)})"><path fill="#111" fill-rule="evenodd" d="${SAEGE.sohle}"/></g>`)
+  // Winkel θ zwischen der Rechtwinkligen zur Sohle (senkrecht ins Holz) und dem Blatt
+  bogenUm(b, P, 24, -90, -90 + (waag ? -e.schraeg : e.schraeg), MASS)
+  massPolar(b, P, 44, -90 + (waag ? -e.schraeg : e.schraeg) / 2, { wert: e.schraeg, art: 'ang', klein: true, vor: 'θ = ', hinterlegt: true })
+  // Tiefe winkelrecht zur Sohle: von der Oberfläche bis zur Kervenecke
+  b.kette([[C[0], 0], C], { v: b.px([xR, 0])[0] + KETTE_1 }, { werte: [e.tiefe], feld: ['k'], berechnet: [!mitTiefe], kurz: true })
+  b.mass({ ...polarXY(b, [xR, -u / 2], 33, 0), wert: 0, art: 'ang', text: 'Tiefe', drehung: -90, klein: true })
+  b.mass({ x: 6, y: 11, wert: 0, art: 'ang', text: waag ? 'Waagschnitt der Kerve, Sohle auf der Unterseite' : 'Senkelschnitt der Kerve, Sohle auf der Unterseite', anker: 'start', klein: true })
+  b.mass({ x: 6, y: 25, wert: e.skala, art: 'ang', name: 'Skala', anker: 'start' })
+  return b.fertig()
+}
+const polarXY = (b: ReturnType<typeof blatt>, p: Punkt, dx: number, dy: number): { x: number; y: number } => {
+  const [x, y] = b.px(p)
+  return { x: x + dx, y: y + dy }
 }
