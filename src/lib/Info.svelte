@@ -14,6 +14,7 @@
 <section>
   <h2>{t('Über diese App')}</h2>
   <p>{t('Holzbau-Spicker')} · {t('Version')} {__APP_VERSION__}</p>
+  <p><strong>{t('Frühe Testphase')}.</strong> {t('Diese App wird noch erprobt. Rechenwege, Zeichnungen und Ergebnisse können Fehler enthalten. Bitte vor dem Zuschnitt nachmessen und Auffälligkeiten zurückmelden.')}</p>
   <p>
     {t(
       'Alle Ergebnisse sind Rechenhilfen ohne Gewähr. Vor dem Zuschnitt nachmessen. Die App ersetzt keine Statik, keine Fachplanung und keine Rechtsberatung. Maßgebend sind die geltenden Normen, Herstellerangaben und die Bauordnung.'

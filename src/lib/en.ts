@@ -1103,4 +1103,6 @@ export const EN: Record<string, string> = {
   'KI-Assistent einschalten': 'Switch on the AI assistant',
   'Ab Werk aus. Eingeschaltet erscheint er auf der Startseite und braucht deinen eigenen API-Schlüssel; dann gehen deine Fragen, die Eingaben der abgefragten Rechner und hochgeladene Datenblätter an die Claude-API von Anthropic. Ausgeschaltet wird nichts übertragen.': 'Off by default. Switched on, it appears on the start page and needs your own API key; then your questions, the inputs of the calculators it queries and uploaded data sheets are sent to Anthropic\'s Claude API. Switched off, nothing is transmitted.',
   'KI-Assistent öffnen': 'Open the AI assistant',
+  'Frühe Testphase': 'Early test phase',
+  'Diese App wird noch erprobt. Rechenwege, Zeichnungen und Ergebnisse können Fehler enthalten. Bitte vor dem Zuschnitt nachmessen und Auffälligkeiten zurückmelden.': 'This app is still being tested. Calculation methods, drawings and results may contain errors. Please measure again before cutting and report anything unusual.',
 }

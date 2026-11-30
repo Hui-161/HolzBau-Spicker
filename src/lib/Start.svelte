@@ -55,6 +55,10 @@
   </li>
 {/snippet}
 
+<p class="testphase" role="note">
+  <strong>{t('Frühe Testphase')}</strong>
+  {t('Diese App wird noch erprobt. Rechenwege, Zeichnungen und Ergebnisse können Fehler enthalten. Bitte vor dem Zuschnitt nachmessen und Auffälligkeiten zurückmelden.')}
+</p>
 <a class="projekt" href="#/projekte">
   <span>{t('Projekt')}</span>
   <strong>{aktivesProjekt().name}</strong>
@@ -103,6 +107,19 @@
   .projekt .mehr {
     margin-left: auto;
     color: var(--akzent);
+  }
+  .testphase {
+    margin: 0 0 0.75rem;
+    padding: 0.6rem 0.9rem;
+    border: 1px solid var(--warn);
+    border-left-width: 0.35rem;
+    border-radius: 0.75rem;
+    background: var(--flaeche);
+    font-size: 0.9rem;
+  }
+  .testphase strong {
+    display: block;
+    color: var(--warn);
   }
   .suche {
     width: 100%;

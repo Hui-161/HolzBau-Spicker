@@ -355,6 +355,7 @@
 {/if}
 
 <footer>
+  <strong>{t('Frühe Testphase')}.</strong>
   {t('Ergebnisse ohne Gewähr – vor dem Zuschnitt nachmessen. Kein Ersatz für Statik und Fachplanung. Alle Eingaben bleiben auf diesem Gerät.')}
   <a class="nicht-drucken" href="#/info">{t('Info & Datenschutz')}</a>
 </footer>

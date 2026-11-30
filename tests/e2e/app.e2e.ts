@@ -705,6 +705,9 @@ test('KI-Assistent ist ab Werk aus und lässt sich nur in den Einstellungen eins
   const fehler = sammleFehler(page)
   await mitSprache(page, 'de')
   await page.goto('./')
+  // Hinweis auf die frühe Testphase: auf der Startseite und im Fußtext
+  await expect(page.getByRole('note')).toContainText('Frühe Testphase')
+  await expect(page.locator('footer')).toContainText('Frühe Testphase')
   // keine Kachel, und die Adresse führt nicht zum Assistenten
   await expect(page.getByRole('link', { name: /KI-Assistent/ })).toHaveCount(0)
   await page.goto('./#/ki')
